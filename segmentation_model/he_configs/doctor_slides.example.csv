@@ -1,0 +1,4 @@
+slide_id,patient_id,split,wsi,annotations,fully_annotated
+case001,patient001,train,/path/to/case001_HE.svs,/path/to/case001.geojson,false
+case002,patient002,val,/path/to/case002_HE.svs,/path/to/case002.geojson,false
+case003,patient003,test,/path/to/case003_HE.svs,/path/to/case003.geojson,false

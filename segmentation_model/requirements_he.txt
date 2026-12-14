@@ -1,0 +1,13 @@
+# Python 3.10; install torch/torchvision separately for the local CUDA runtime.
+# Verified on torch 2.1.2 + torchvision 0.16.2 (CUDA 12.1).
+numpy==1.26.2
+mmcv==1.7.2
+yapf==0.40.1
+timm==0.9.7
+einops==0.7.0
+Pillow==10.1.0
+opencv-python-headless==4.8.1.78
+openslide-python==1.3.1
+rasterio==1.4.4
+shapely==2.0.2
+tifffile==2023.12.9

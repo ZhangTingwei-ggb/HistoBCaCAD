@@ -391,8 +391,8 @@ class CSWin(nn.Module):
         for blk in self.stage1:
             blk.H = H
             blk.W = W
-            if self.use_chk:
-                x = checkpoint.checkpoint(blk, x)
+            if self.use_chk and self.training:
+                x = checkpoint.checkpoint(blk, x, use_reentrant=False)
             else:
                 x = blk(x)
 
@@ -406,8 +406,8 @@ class CSWin(nn.Module):
             for blk in blocks:
                 blk.H = H
                 blk.W = W
-                if self.use_chk:
-                    x = checkpoint.checkpoint(blk, x)
+                if self.use_chk and self.training:
+                    x = checkpoint.checkpoint(blk, x, use_reentrant=False)
                 else:
                     x = blk(x)
 

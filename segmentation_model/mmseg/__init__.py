@@ -7,7 +7,9 @@ from packaging.version import parse
 from .version import __version__, version_info
 
 MMCV_MIN = '1.3.13'
-MMCV_MAX = '1.4.0'
+# The H&E runner is also verified with the final MMCV 1.x release. MMCV 2.x
+# removed mmcv.runner and is not compatible with this vendored MMSeg version.
+MMCV_MAX = '1.7.2'
 
 
 def digit_version(version_str: str, length: int = 4):

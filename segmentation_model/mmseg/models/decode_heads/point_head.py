@@ -4,7 +4,10 @@
 import torch
 import torch.nn as nn
 from mmcv.cnn import ConvModule
-from mmcv.ops import point_sample
+try:
+    from mmcv.ops import point_sample
+except ModuleNotFoundError:
+    point_sample = None
 
 from mmseg.models.builder import HEADS
 from mmseg.ops import resize
@@ -67,6 +70,8 @@ class PointHead(BaseCascadeDecodeHead):
                  norm_cfg=None,
                  act_cfg=dict(type='ReLU', inplace=False),
                  **kwargs):
+        if point_sample is None:
+            raise RuntimeError('PointHead requires mmcv-full; CSWin/UPerHead does not')
         super(PointHead, self).__init__(
             input_transform='multiple_select',
             conv_cfg=conv_cfg,

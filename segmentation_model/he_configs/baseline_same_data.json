@@ -1,0 +1,20 @@
+{
+  "input_modality": "HE",
+  "classes": ["other", "tumor_region"],
+  "data": "/media/linjiatai/086399513677BED71/zhang/dataset/20260924_gd_he_ihc/train/he_tissue_smoke_v1",
+  "run_dir": "segmentation_model/he_runs/same_data_v1",
+  "initial_checkpoint": "checkpoints/bcaseg_latest.pth",
+  "seed": 20261214,
+  "training": {
+    "epochs": 3,
+    "image_size": 512,
+    "batch": 1,
+    "workers": 0,
+    "learning_rate": 0.00001,
+    "memory_fraction": 0.55,
+    "gradient_checkpointing": true,
+    "train_limits": {"train": 0, "val": 0, "test": 0}
+  },
+  "demo_wsi": "/media/linjiatai/086399513677BED71/zhang/dataset/20260924_gd_he_ihc/1.he/2617951-1.svs",
+  "inference": {"mpp": 1.0, "mask_mpp": 2.0, "tile_size": 512, "margin": 64, "memory_fraction": 0.4}
+}

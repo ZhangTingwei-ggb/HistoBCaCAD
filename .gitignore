@@ -1,5 +1,8 @@
 # HistoBCaCad Specify
 work_dirs/
+checkpoints/
+segmentation_model/he_runs/
+segmentation_model/he_data/
 
 # Byte-compiled / optimized / DLL files
 

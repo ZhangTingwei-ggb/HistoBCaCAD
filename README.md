@@ -6,6 +6,14 @@ This repository contains the codebase used for the HistoBCaCAD pipeline, includi
 - Multi-task patch-level finetuning/testing,
 - ROI feature extraction and MIL-based ROI/WSI modeling.
 
+**H&E tissue segmentation uses CSWin-L/UPerHead:** see [segmentation_model/HE操作手册.md](segmentation_model/HE操作手册.md) for commands and parameters covering environment setup, training, whole-slide inference, and doctor annotation import. The [technical overview](segmentation_model/HE_README.md) includes current validation details. Run the same-data baseline from the repository root:
+
+```bash
+bash segmentation_model/run_he.sh --config segmentation_model/he_configs/baseline_same_data.json
+```
+
+The binary baseline uses automatic masks; DCIS/invasive-carcinoma accuracy requires doctor region annotations.
+
 ---
 
 ## 1) Repository structure (what each module is for)
