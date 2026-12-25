@@ -351,3 +351,6 @@ cython_debug/
 # PyPI configuration file
 
 .pypirc
+
+/segmentation_model/ihc_runs/
+/segmentation_model/ihc_data/

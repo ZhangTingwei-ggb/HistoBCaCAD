@@ -1,0 +1,30 @@
+{
+  "input_modality": "IHC",
+  "classes": [
+    "background",
+    "DCIS",
+    "IBC"
+  ],
+  "ignore_index": null,
+  "data": "segmentation_model/ihc_data/tianjin",
+  "run_dir": "segmentation_model/ihc_runs/tianjin",
+  "initial_checkpoint": "checkpoints/bcaseg_latest.pth",
+  "seed": 20261223,
+  "training": {
+    "epochs": 30,
+    "image_size": 512,
+    "batch": 1,
+    "workers": 0,
+    "learning_rate": 1e-05,
+    "memory_fraction": 0.65,
+    "gradient_checkpointing": true
+  },
+  "demo_wsi": "/path/to/held_out_IHC.svs",
+  "inference": {
+    "mpp": 0.9765625,
+    "mask_mpp": 2,
+    "tile_size": 512,
+    "margin": 64,
+    "memory_fraction": 0.4
+  }
+}

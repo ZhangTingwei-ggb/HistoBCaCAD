@@ -248,3 +248,21 @@ The recommended execution order is:
 ## 8) Citation / publication status
 
 The study manuscript metadata and full abstract details can be updated here after publication.
+
+## 天津 IHC 单图分割
+
+从仓库根目录执行，先在相邻的 image_view 运行 `node scripts/doctor.mjs`。
+
+```bash
+export PYTHONPATH="$PWD/segmentation_model"
+.venv/bin/python -m he_pipeline.import_mask_package --viewer ../../image_view/dist/doctor/doctor.html --output ../../dataset/20260924_gd_he_ihc/天津医生标注.zip
+.venv/bin/python -m he_pipeline.import_mask_package --zip /path/to/回传.zip --output segmentation_model/ihc_data/tianjin
+CFG=segmentation_model/he_configs/tianjin_ihc.json
+.venv/bin/python -m he_pipeline.run --config "$CFG" --stage validate
+.venv/bin/python -m he_pipeline.run --config "$CFG" --stage train
+.venv/bin/python -m he_pipeline.run --config "$CFG" --stage infer --wsi /path/to/held_out_IHC.svs --output-dir segmentation_model/ihc_runs/slide_01
+```
+
+原 selection_manifest.csv 的字节摘要定义任务，行号定义 TJ 编号，请勿改动。group_prefix 作为分组代理，患者身份仍须核实。回传须为同任务完整快照（兼容 v3 全图包和 v4 精简包，后者仅癌类记录附 PNG）；癌类缺图、跳过、重复、元数据矛盾或非法像素会中止整理，输出目录必须是新路径。仅引用本地 ihc TIFF；整张排除其他及未标，详见 excluded.json 和 dataset.json。训练前确认完成度和边界质量，每个 split 需含背景 0、DCIS 1、浸润癌 IBC 2。模拟整理加 --simulated，仅配合独立 smoke_test 配置。
+
+默认从作者二分类权重迁移，重置两个头的分类层，30 轮，以验证集前景平均 Dice 选 training/best.pt。1000×1000、0.5 µm/px 缩放至 512，推理 mpp=500/512。请仅传入具有正确 MPP 元数据且经人工确认的 IHC WSI，程序不能从染色自动确认模态。推理输出 wsi_demo/class_mask.png、tissue_regions.geojson（IHC level 0）、叠加图及面积校验。仅供研究，模拟结果不能用于临床。原 HE 配置和入口保留。

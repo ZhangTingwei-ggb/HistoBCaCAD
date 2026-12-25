@@ -1,4 +1,4 @@
-"""Physical-resolution H&E sliding windows with class-preserving WSI exports."""
+"""Physical-resolution HE/IHC sliding windows with class-preserving WSI exports."""
 from collections import Counter
 import json
 import math
@@ -33,7 +33,7 @@ def polygons(geometry):
             yield from polygons(part)
 
 
-def export_regions(mask, classes, mask_mpp, mpp_x, mpp_y, width, height):
+def export_regions(mask, classes, mask_mpp, mpp_x, mpp_y, width, height, modality='HE'):
     from rasterio.features import shapes
     features = []
     # Raw class IDs are retained; DCIS and IBC are never merged to a binary mask.
@@ -47,11 +47,12 @@ def export_regions(mask, classes, mask_mpp, mpp_x, mpp_y, width, height):
         for poly in polygons(scaled):
             features.append({'type': 'Feature', 'geometry': mapping(poly),
                              'properties': {'class_id': cls, 'classification': {'name': classes[cls]},
-                                            'input_modality': 'HE', 'objectType': 'annotation'}})
-    return {'type': 'FeatureCollection', 'coordinate_system': 'HE_WSI_level_0_pixels', 'features': features}
+                                            'input_modality': modality, 'objectType': 'annotation'}})
+    return {'type': 'FeatureCollection', 'coordinate_system': f'{modality}_WSI_level_0_pixels', 'features': features}
 
 
 def infer(config):
+    modality = config['input_modality']
     output = resolve(config['run_dir']) / 'wsi_demo'
     checkpoint = resolve(config.get('inference', {}).get('checkpoint',
                                                           str(resolve(config['run_dir']) / 'training/best.pt')))
@@ -61,17 +62,22 @@ def infer(config):
     if (output / 'validation.json').exists():
         validation = json.loads((output / 'validation.json').read_text())
         report = json.loads((output / 'report.json').read_text())
-        if not validation['passed'] or report['checkpoint_sha256'] != checkpoint_hash or report['inference'] != settings or report['input_wsi'] != str(source):
+        if report['input_modality'] != modality or report['classes'] != config['classes'] or not validation['passed'] or report['checkpoint_sha256'] != checkpoint_hash or report['inference'] != settings or report['input_wsi'] != str(source):
             raise ValueError('Existing WSI output belongs to another model/configuration; use a new run_dir')
         return report
     output.mkdir(parents=True, exist_ok=True)
     device = configure(config['seed'], settings['memory_fraction'], settings.get('cpu', False))
-    model, state = load_model(checkpoint, device)
+    model, state = load_model(checkpoint, device, modality)
     classes = state['classes']
     if classes != config['classes']:
         raise ValueError('Checkpoint classes differ from WSI configuration')
     tile, margin = settings['tile_size'], settings['margin']
     core = tile - 2 * margin
+    if modality == 'IHC':
+        if tile != state['input_size'] or not math.isclose(settings['mpp'], state['mpp']):
+            raise ValueError('IHC tile size and physical resolution must match training')
+        if state['label_source'] == 'simulated_review' and not config.get('smoke_test'):
+            raise ValueError('Simulated checkpoint requires smoke_test')
     if core <= 0 or margin < 0:
         raise ValueError('Tile margins leave no core')
     infer_mpp, mask_mpp = settings['mpp'], settings['mask_mpp']
@@ -119,7 +125,7 @@ def infer(config):
         Image.fromarray(mask).save(output / 'class_mask.png')
         save_json(output / 'mask_geometry.json', {'classes': classes, 'mask_mpp': mask_mpp, 'shape': list(mask.shape),
                                                   'source_shape': [height, width], 'source_mpp': [mpp_x, mpp_y]})
-        regions = export_regions(mask, classes, mask_mpp, mpp_x, mpp_y, width, height)
+        regions = export_regions(mask, classes, mask_mpp, mpp_x, mpp_y, width, height, modality)
         save_json(output / 'tissue_regions.geojson', regions)
         thumbnail = slide.get_thumbnail((2400, 2400)).convert('RGB')
         thumbnail.save(output / 'slide_thumbnail.jpg', quality=95)
@@ -150,22 +156,22 @@ def infer(config):
             areas[cls] = area_um2 / 1e6
             if i and not math.isclose(geometry_areas[cls], areas[cls], rel_tol=1e-7, abs_tol=1e-7):
                 raise RuntimeError(f'Mask/GeoJSON area mismatch for {cls}')
-        report = {'input_wsi': str(source), 'input_modality': 'HE', 'architecture': 'CSWin-L/UPerHead',
+        report = {'input_wsi': str(source), 'input_modality': modality, 'architecture': 'CSWin-L/UPerHead',
                   'classes': classes, 'whole_slide_processed': True, 'inference': settings,
                   'checkpoint_sha256': checkpoint_hash, 'statistics': dict(stats), 'pixel_counts': counts,
                   'area_mm2_by_class': areas, 'label_source': state['label_source'], 'doctor_validated': False,
-                  'dcis_ibc_trained': classes == ['other', 'DCIS', 'IBC'], 'nucleus_analysis_included': False,
+                  'dcis_ibc_trained': classes[1:] == ['DCIS', 'IBC'] and state['label_source'] != 'simulated_review', 'nucleus_analysis_included': False,
                   'elapsed_seconds': round(time.monotonic() - started, 1)}
         save_json(output / 'report.json', report)
         save_json(output / 'validation.json', {'passed': True, 'every_mask_pixel_owned_once': True,
                                               'class_ids_valid': True, 'geojson_valid_and_inside_slide': True,
                                               'mask_and_geojson_area_match': True, 'geojson_features': len(regions['features'])})
         (output / 'report.md').write_text(
-            '# H&E CSWin-L 组织分割验证\n\n'
-            f'输入：{source.name}。整张 H&E 切片已处理。\n\n'
+            f'# {modality} CSWin-L 组织分割验证\n\n'
+            f'输入：{source.name}。整张 {modality} 切片已处理。\n\n'
             f'类别：{"、".join(classes)}。标签来源：{state["label_source"]}。\n\n'
             '区域面积（mm²）：' + '，'.join(f'{k}={v:.3f}' for k, v in areas.items()) + '。\n\n'
-            '输出类别 mask、H&E level-0 坐标 GeoJSON、叠加预览；本报告未评价医生标注下的准确率。\n')
+            f'输出类别 mask、{modality} level-0 坐标 GeoJSON、叠加预览；本报告未评价医生标注下的准确率。\n')
         print(f'CSWin-L whole-slide inference complete: {output}', flush=True)
         return report
     finally:

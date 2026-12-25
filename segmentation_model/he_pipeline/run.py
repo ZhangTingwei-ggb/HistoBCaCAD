@@ -13,10 +13,10 @@ from .common import read_config, resolve, save_json
 
 
 def main():
-    parser = argparse.ArgumentParser(description='H&E CSWin-L/UPerHead training and WSI inference')
+    parser = argparse.ArgumentParser(description='HE/IHC CSWin-L/UPerHead training and WSI inference')
     parser.add_argument('--config', required=True)
     parser.add_argument('--stage', choices=['all', 'validate', 'train', 'infer'], default='all')
-    parser.add_argument('--wsi', help='Use a different H&E WSI for --stage infer')
+    parser.add_argument('--wsi', help='Use a different HE/IHC WSI for --stage infer')
     parser.add_argument('--checkpoint', help='Use an existing model checkpoint for --stage infer')
     parser.add_argument('--output-dir', help='Override config run_dir; must be a new directory')
     args = parser.parse_args()
@@ -50,13 +50,13 @@ def main():
             for stage in ('train', 'infer'):
                 subprocess.run([sys.executable, '-m', 'he_pipeline.run', '--config', str(resolve(args.config)),
                                 '--stage', stage], check=True)
-            save_json(output / 'summary.json', {'status': 'completed', 'input_modality': 'HE',
+            save_json(output / 'summary.json', {'status': 'completed', 'input_modality': config['input_modality'],
                                                'training': json.loads((output / 'training/result.json').read_text()),
                                                'wsi': json.loads((output / 'wsi_demo/report.json').read_text()),
                                                'wsi_validation': json.loads((output / 'wsi_demo/validation.json').read_text())})
         elif args.stage == 'validate':
             from .data import validate_dataset
-            _, _, validation = validate_dataset(config['data'], config['classes'])
+            _, _, validation = validate_dataset(config['data'], config['classes'], config['input_modality'])
             save_json(output / 'data_validation.json', validation)
             print(json.dumps(validation, ensure_ascii=False, indent=2))
         elif args.stage == 'train':
@@ -76,7 +76,7 @@ def main():
         failure.unlink()
     save_json(output / 'status.json', {'status': 'completed', 'stage': args.stage,
                                        'updated_at': datetime.now(timezone.utc).isoformat()})
-    print(f'H&E {args.stage} complete: {output}', flush=True)
+    print(f'{config["input_modality"]} {args.stage} complete: {output}', flush=True)
 
 
 if __name__ == '__main__':

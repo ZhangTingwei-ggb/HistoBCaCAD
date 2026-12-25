@@ -31,9 +31,18 @@ def sha256(path):
     return digest.hexdigest()
 
 
+IHC_CLASSES = ['background', 'DCIS', 'IBC']
+
+
 def read_config(path):
     config = json.loads(resolve(path).read_text())
     classes = config['classes']
+    if config.get('input_modality') == 'IHC':
+        if classes != IHC_CLASSES or config.get('ignore_index') is not None:
+            raise ValueError('IHC requires background/DCIS/IBC and no ignore label')
+        if any(config['training'].get('train_limits', {}).values()):
+            raise ValueError('Use every eligible IHC patch in its original split')
+        return config
     if config.get('input_modality') != 'HE':
         raise ValueError('This runner accepts H&E tissue images only')
     if classes not in (['other', 'tumor_region'], ['other', 'DCIS', 'IBC']):
